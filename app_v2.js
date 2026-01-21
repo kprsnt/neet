@@ -1453,7 +1453,10 @@ function renderPracticeQuestion() {
                 <div class="question-nav">
                     <button class="nav-btn" onclick="prevPracticeQuestion()" ${currentPracticeIndex === 0 ? 'disabled' : ''}>← Prev</button>
                     <span>${currentPracticeIndex + 1}/${practiceQuestions.length}</span>
-                    <button class="nav-btn" onclick="nextPracticeQuestion()" ${currentPracticeIndex >= practiceQuestions.length - 1 ? 'disabled' : ''}>Next →</button>
+                    ${currentPracticeIndex >= practiceQuestions.length - 1
+            ? `<button class="nav-btn primary" onclick="generateStatementQuestions()">Generate Next Set ↻</button>`
+            : `<button class="nav-btn" onclick="nextPracticeQuestion()">Next →</button>`
+        }
                 </div>
             </div>
             
@@ -1470,20 +1473,20 @@ function renderPracticeQuestion() {
             
             <div class="options">
                 ${question.options.map((opt, i) => {
-        let classes = 'option';
-        if (answered) {
-            if (i === question.correct) classes += ' correct';
-            else if (i === selectedOption && i !== question.correct) classes += ' incorrect';
-        } else if (selectedOption === i) {
-            classes += ' selected';
-        }
-        return `
+            let classes = 'option';
+            if (answered) {
+                if (i === question.correct) classes += ' correct';
+                else if (i === selectedOption && i !== question.correct) classes += ' incorrect';
+            } else if (selectedOption === i) {
+                classes += ' selected';
+            }
+            return `
                         <div class="${classes}" onclick="selectPracticeOption(${i})" ${answered ? 'style="pointer-events: none;"' : ''}>
                             <span class="option-marker">${i + 1}</span>
                             <span>${opt}</span>
                         </div>
                     `;
-    }).join('')}
+        }).join('')}
             </div>
             
             ${answered ? `
