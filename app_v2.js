@@ -1371,13 +1371,14 @@ async function generateStatementQuestions() {
 
         const data = await response.json();
 
-        if (data.success && data.questions) {
+        if (data.success && data.questions && data.questions.length > 0) {
             practiceQuestions = data.questions;
             currentPracticeIndex = 0;
             practiceScore = 0;
             practiceAnswered = new Array(data.questions.length).fill(null);
             renderPracticeQuestion();
         } else {
+            console.error('API succeeded but returned no questions or invalid format', data);
             // Generate sample questions if API fails
             generateSampleQuestions(chapter, subtopic);
         }

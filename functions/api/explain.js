@@ -60,47 +60,44 @@ export async function onRequestPost({ request, env }) {
 
         const user_prompt = `Topic: ${topic}${subtopic ? ` - Subtopic: ${subtopic}` : ''}`;
 
+        // Helper to process response content
+        const processResponse = (content, provider) => {
+            let mcqs = null;
+            let questions = null;
+
+            if (action_type === 'mcq' || action_type === 'statement-questions') {
+                try {
+                    const json_str = extractJson(content);
+                    const parsed = JSON.parse(json_str);
+                    if (action_type === 'mcq') mcqs = parsed;
+                    else questions = parsed;
+                } catch (e) {
+                    console.error('JSON parse error:', e.message);
+                    // If parsing fails, we still return the content but success might be compromised for structured data
+                }
+            }
+
+            return {
+                success: true,
+                content,
+                provider,
+                mcqs,
+                questions,
+                sources: sources.length > 0 ? sources : undefined
+            };
+        };
+
         // Try Claude first
         if (claude_key) {
             try {
                 const content = await callClaude(user_prompt, system_prompt, claude_key);
-                let mcqs = null;
-                let questions = null;
-
-                if (action_type === 'mcq' || action_type === 'statement-questions') {
-                    try {
-                        let json_str = content.trim();
-                        // Try to extract JSON from markdown code blocks
-                        const jsonMatch = json_str.match(/```(?:json)?\s*([\s\S]*?)```/);
-                        if (jsonMatch) {
-                            json_str = jsonMatch[1].trim();
-                        } else {
-                            // Try to find JSON array directly in the response
-                            const arrayMatch = json_str.match(/\[[\s\S]*\]/);
-                            if (arrayMatch) {
-                                json_str = arrayMatch[0];
-                            }
-                        }
-                        const parsed = JSON.parse(json_str);
-                        if (action_type === 'mcq') mcqs = parsed;
-                        else questions = parsed;
-                    } catch (e) {
-                        console.error('JSON parse error:', e.message);
-                    }
-                }
-
-                return new Response(JSON.stringify({
-                    success: true,
-                    content,
-                    provider: "claude",
-                    mcqs,
-                    questions,
-                    sources: sources.length > 0 ? sources : undefined
-                }), {
+                const responseData = processResponse(content, "claude");
+                return new Response(JSON.stringify(responseData), {
                     headers: { "Content-Type": "application/json" }
                 });
             } catch (e) {
                 if (!gemini_key) throw e;
+                console.error("Claude failed, falling back to Gemini:", e);
             }
         }
 
@@ -108,39 +105,8 @@ export async function onRequestPost({ request, env }) {
         if (gemini_key) {
             try {
                 const content = await callGemini(user_prompt, system_prompt, gemini_key);
-                let mcqs = null;
-                let questions = null;
-
-                if (action_type === 'mcq' || action_type === 'statement-questions') {
-                    try {
-                        let json_str = content.trim();
-                        // Try to extract JSON from markdown code blocks
-                        const jsonMatch = json_str.match(/```(?:json)?\s*([\s\S]*?)```/);
-                        if (jsonMatch) {
-                            json_str = jsonMatch[1].trim();
-                        } else {
-                            // Try to find JSON array directly in the response
-                            const arrayMatch = json_str.match(/\[[\s\S]*\]/);
-                            if (arrayMatch) {
-                                json_str = arrayMatch[0];
-                            }
-                        }
-                        const parsed = JSON.parse(json_str);
-                        if (action_type === 'mcq') mcqs = parsed;
-                        else questions = parsed;
-                    } catch (e) {
-                        console.error('JSON parse error:', e.message);
-                    }
-                }
-
-                return new Response(JSON.stringify({
-                    success: true,
-                    content,
-                    provider: "gemini",
-                    mcqs,
-                    questions,
-                    sources: sources.length > 0 ? sources : undefined
-                }), {
+                const responseData = processResponse(content, "gemini");
+                return new Response(JSON.stringify(responseData), {
                     headers: { "Content-Type": "application/json" }
                 });
             } catch (e) {
@@ -158,6 +124,28 @@ export async function onRequestPost({ request, env }) {
             headers: { "Content-Type": "application/json" }
         });
     }
+}
+
+// Robust JSON extraction function
+function extractJson(str) {
+    if (!str) return "[]";
+    str = str.trim();
+
+    // Remove markdown code blocks
+    const match = str.match(/```(?:json)?([\s\S]*?)```/);
+    if (match) {
+        str = match[1].trim();
+    }
+
+    // Find the first '[' and the last ']'
+    const firstOpen = str.indexOf('[');
+    const lastClose = str.lastIndexOf(']');
+
+    if (firstOpen !== -1 && lastClose !== -1 && lastClose > firstOpen) {
+        return str.substring(firstOpen, lastClose + 1);
+    }
+
+    return str;
 }
 
 async function callClaude(prompt, systemPrompt, apiKey) {
@@ -269,7 +257,7 @@ Response MUST be a raw JSON array like this:
     "explanation": "Explanation here..."
   }
 ]
-Do not add any markdown formatting or extra text outside the JSON.`;
+Output purely the JSON array. Do not wrap in markdown. Do not include "Here is the JSON".`;
     }
 
     if (action_type === 'statement-questions') {
@@ -292,8 +280,8 @@ Do not add any markdown formatting or extra text outside the JSON.`;
   ]`;
 
         const statementsFormat = question_type === 'assertion'
-            ? `[{"label": "Assertion (A)", "text": "..."}, {"label": "Reason (R)", "text": "..."}]`
-            : `[{"label": "I", "text": "..."}, {"label": "II", "text": "..."}]`;
+            ? `[{"label": "Assertion (A)", "text": "assertion statement here..."}, {"label": "Reason (R)", "text": "reason statement here..."}]`
+            : `[{"label": "I", "text": "first statement here..."}, {"label": "II", "text": "second statement here..."}]`;
 
         return `You are a NEET exam question creator specializing in ${questionFormat} questions.
 
@@ -323,7 +311,7 @@ Ensure:
 - Statements are factually accurate based on NCERT
 - Mix of easy and challenging questions
 - Clear, educational explanations
-- No markdown, just raw JSON`;
+- Output purely the JSON array. Do not wrap in markdown. Do not include "Here is the JSON".`;
     }
 
     if (action_type === 'ncert') {
