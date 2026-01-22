@@ -1391,40 +1391,52 @@ async function generateStatementQuestions() {
 // Generate sample questions as fallback
 function generateSampleQuestions(chapter, subtopic) {
     const topic = subtopic || chapter.name;
+    const subject = document.getElementById('practice-subject').value;
+    const classLevel = document.getElementById('practice-class').value;
 
-    practiceQuestions = [
-        {
-            type: currentQuestionType,
-            text: currentQuestionType === 'assertion'
-                ? `Given below are two statements:`
-                : `Consider the following statements about ${topic}:`,
-            statements: currentQuestionType === 'assertion'
-                ? [
-                    { label: 'Assertion (A)', text: `${topic} is an important concept in ${currentSubject || 'this subject'}.` },
-                    { label: 'Reason (R)', text: `Understanding ${topic} helps in solving NEET questions effectively.` }
-                ]
-                : [
-                    { label: 'I', text: `${topic} is covered in NCERT Class ${document.getElementById('practice-class').value} textbook.` },
-                    { label: 'II', text: `This topic has high weightage in NEET examination.` }
+    if (currentQuestionType === 'assertion') {
+        // Assertion-Reason format questions
+        practiceQuestions = [
+            {
+                type: 'assertion',
+                text: 'Given below are two statements:',
+                statements: [
+                    { label: 'Assertion (A)', text: `${topic} is a fundamental concept studied in ${subject === 'biology' ? 'Biology' : subject === 'chemistry' ? 'Chemistry' : 'Physics'} NCERT Class ${classLevel}.` },
+                    { label: 'Reason (R)', text: `Understanding ${topic} is essential for answering NEET questions on this chapter.` }
                 ],
-            options: currentQuestionType === 'assertion'
-                ? [
+                options: [
                     'Both (A) and (R) are true and (R) is the correct explanation of (A)',
                     'Both (A) and (R) are true but (R) is not the correct explanation of (A)',
                     '(A) is true but (R) is false',
                     '(A) is false but (R) is true'
-                ]
-                : [
-                    'Both I and II are true and II explains I',
-                    'Both I and II are true but II does not explain I',
-                    'I is true but II is false',
-                    'Both I and II are false'
                 ],
-            correct: 1,
-            explanation: `This is a practice question about ${topic}. Both statements are generally true. Please generate actual questions using the API with your GEMINI or CLAUDE API keys configured.`,
-            ncertRef: `${chapter.book} - Chapter ${chapter.number}: ${chapter.name}`
-        }
-    ];
+                correct: 1,
+                explanation: `Both statements are true. ${topic} is indeed covered in NCERT. However, (R) being important for NEET doesn't directly explain why it's in the textbook - they are independent facts. Please configure API keys for AI-generated questions.`,
+                ncertRef: `${chapter.book} - Chapter ${chapter.number}: ${chapter.name}`
+            }
+        ];
+    } else {
+        // Statement-based format questions
+        practiceQuestions = [
+            {
+                type: 'statement',
+                text: `Consider the following statements about ${topic}:`,
+                statements: [
+                    { label: 'I', text: `${topic} is an important topic covered in NCERT Class ${classLevel} ${subject === 'biology' ? 'Biology' : subject === 'chemistry' ? 'Chemistry' : 'Physics'} textbook.` },
+                    { label: 'II', text: `Questions related to ${topic} frequently appear in NEET examinations.` }
+                ],
+                options: [
+                    'Both I and II are correct',
+                    'Only I is correct',
+                    'Only II is correct',
+                    'Both I and II are incorrect'
+                ],
+                correct: 0,
+                explanation: `Both statements are correct. ${topic} is covered in NCERT and is frequently tested in NEET. Please configure API keys (GEMINI or CLAUDE) for AI-generated practice questions.`,
+                ncertRef: `${chapter.book} - Chapter ${chapter.number}: ${chapter.name}`
+            }
+        ];
+    }
 
     currentPracticeIndex = 0;
     practiceScore = 0;

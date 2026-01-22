@@ -70,12 +70,23 @@ export async function onRequestPost({ request, env }) {
                 if (action_type === 'mcq' || action_type === 'statement-questions') {
                     try {
                         let json_str = content.trim();
-                        if (json_str.startsWith('```json')) json_str = json_str.slice(7, -3);
-                        else if (json_str.startsWith('```')) json_str = json_str.slice(3, -3);
+                        // Try to extract JSON from markdown code blocks
+                        const jsonMatch = json_str.match(/```(?:json)?\s*([\s\S]*?)```/);
+                        if (jsonMatch) {
+                            json_str = jsonMatch[1].trim();
+                        } else {
+                            // Try to find JSON array directly in the response
+                            const arrayMatch = json_str.match(/\[[\s\S]*\]/);
+                            if (arrayMatch) {
+                                json_str = arrayMatch[0];
+                            }
+                        }
                         const parsed = JSON.parse(json_str);
                         if (action_type === 'mcq') mcqs = parsed;
                         else questions = parsed;
-                    } catch (e) { /* ignore parse error */ }
+                    } catch (e) {
+                        console.error('JSON parse error:', e.message);
+                    }
                 }
 
                 return new Response(JSON.stringify({
@@ -103,12 +114,23 @@ export async function onRequestPost({ request, env }) {
                 if (action_type === 'mcq' || action_type === 'statement-questions') {
                     try {
                         let json_str = content.trim();
-                        if (json_str.startsWith('```json')) json_str = json_str.slice(7, -3);
-                        else if (json_str.startsWith('```')) json_str = json_str.slice(3, -3);
+                        // Try to extract JSON from markdown code blocks
+                        const jsonMatch = json_str.match(/```(?:json)?\s*([\s\S]*?)```/);
+                        if (jsonMatch) {
+                            json_str = jsonMatch[1].trim();
+                        } else {
+                            // Try to find JSON array directly in the response
+                            const arrayMatch = json_str.match(/\[[\s\S]*\]/);
+                            if (arrayMatch) {
+                                json_str = arrayMatch[0];
+                            }
+                        }
                         const parsed = JSON.parse(json_str);
                         if (action_type === 'mcq') mcqs = parsed;
                         else questions = parsed;
-                    } catch (e) { /* ignore parse error */ }
+                    } catch (e) {
+                        console.error('JSON parse error:', e.message);
+                    }
                 }
 
                 return new Response(JSON.stringify({
@@ -263,10 +285,10 @@ Do not add any markdown formatting or extra text outside the JSON.`;
     "(A) is false but (R) is true"
   ]`
             : `[
-    "Both statements are correct",
-    "Only statement I is correct",
-    "Only statement II is correct",
-    "Both statements are incorrect"
+    "Both I and II are correct",
+    "Only I is correct",
+    "Only II is correct",
+    "Both I and II are incorrect"
   ]`;
 
         const statementsFormat = question_type === 'assertion'
