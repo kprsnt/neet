@@ -235,6 +235,7 @@ function loadChapters() {
 function renderChapters(chapters) {
     const container = document.getElementById('chapter-list');
     const completed = getCompletedChapters();
+    const completedSet = new Set(completed);
 
     if (chapters.length === 0) {
         container.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 20px;">No chapters found</p>';
@@ -256,7 +257,7 @@ function renderChapters(chapters) {
     }
 
     html += chapters.map(ch => {
-        const isCompleted = completed.includes(`${currentSubject}-${currentClass}-${ch.number}`);
+        const isCompleted = completedSet.has(`${currentSubject}-${currentClass}-${ch.number}`);
         const hasChapterSubtopics = ch.subtopics && ch.subtopics.length > 0;
         const isExpanded = expandedChapters[`${currentSubject}-${currentClass}-${ch.number}`];
         const isActive = currentChapter?.number === ch.number;
@@ -913,6 +914,7 @@ function updateStats() {
 
 function updateSubjectProgress() {
     const completed = getCompletedChapters();
+    const completedSet = new Set(completed);
 
     for (const subject of ['biology', 'chemistry', 'physics']) {
         let total = 0;
@@ -921,7 +923,7 @@ function updateSubjectProgress() {
         for (const classLevel of ['11', '12']) {
             const chapters = NCERT_DATA[subject][classLevel];
             total += chapters.length;
-            done += chapters.filter(ch => completed.includes(`${subject}-${classLevel}-${ch.number}`)).length;
+            done += chapters.filter(ch => completedSet.has(`${subject}-${classLevel}-${ch.number}`)).length;
         }
 
         const percent = total > 0 ? Math.round((done / total) * 100) : 0;
