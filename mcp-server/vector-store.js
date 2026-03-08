@@ -16,9 +16,10 @@ const __dirname = dirname(__filename);
  * Calculate cosine similarity between two vectors
  * @param {number[]} a - First vector
  * @param {number[]} b - Second vector
+ * @param {number} [precalcNormA] - Optional pre-calculated norm for vector a
  * @returns {number} Similarity score between -1 and 1
  */
-function cosineSimilarity(a, b) {
+function cosineSimilarity(a, b, precalcNormA = null) {
     if (a.length !== b.length) {
         throw new Error('Vectors must have same length');
     }
@@ -27,13 +28,21 @@ function cosineSimilarity(a, b) {
     let normA = 0;
     let normB = 0;
 
-    for (let i = 0; i < a.length; i++) {
-        dotProduct += a[i] * b[i];
-        normA += a[i] * a[i];
-        normB += b[i] * b[i];
+    if (precalcNormA === null) {
+        for (let i = 0; i < a.length; i++) {
+            dotProduct += a[i] * b[i];
+            normA += a[i] * a[i];
+            normB += b[i] * b[i];
+        }
+        normA = Math.sqrt(normA);
+    } else {
+        normA = precalcNormA;
+        for (let i = 0; i < a.length; i++) {
+            dotProduct += a[i] * b[i];
+            normB += b[i] * b[i];
+        }
     }
 
-    normA = Math.sqrt(normA);
     normB = Math.sqrt(normB);
 
     if (normA === 0 || normB === 0) {
@@ -111,6 +120,12 @@ class LocalVectorStore {
             return [];
         }
 
+        let queryNorm = 0;
+        for (let i = 0; i < queryEmbedding.length; i++) {
+            queryNorm += queryEmbedding[i] * queryEmbedding[i];
+        }
+        queryNorm = Math.sqrt(queryNorm);
+
         // Filter and score documents
         const results = this.documents
             .filter(doc => {
@@ -120,7 +135,7 @@ class LocalVectorStore {
             })
             .map(doc => ({
                 ...doc,
-                similarity: cosineSimilarity(queryEmbedding, doc.embedding)
+                similarity: cosineSimilarity(queryEmbedding, doc.embedding, queryNorm)
             }))
             .filter(doc => doc.similarity >= threshold)
             .sort((a, b) => b.similarity - a.similarity)
