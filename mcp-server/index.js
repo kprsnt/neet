@@ -351,6 +351,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
             // Fallback: Use existing search_topics logic enhanced with content
             const queryLower = query.toLowerCase();
+            const queryWords = queryLower.split(' ');
             const semanticResults = [];
 
             // Search through vector store documents
@@ -359,14 +360,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 if (class_level && doc.class_level !== class_level) continue;
 
                 const content = doc.content.toLowerCase();
-                const matchScore = queryLower.split(' ').filter(word =>
+                const matchScore = queryWords.filter(word =>
                     content.includes(word) || doc.subtopic?.toLowerCase().includes(word)
                 ).length;
 
                 if (matchScore > 0) {
                     semanticResults.push({
                         ...doc,
-                        relevance_score: matchScore / queryLower.split(' ').length,
+                        relevance_score: matchScore / queryWords.length,
                         embedding: undefined // Don't include in response
                     });
                 }
@@ -400,11 +401,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
             // Keyword-based content retrieval (fallback without live embedding)
             const queryLower = query.toLowerCase();
+            const queryWords = queryLower.split(' ');
             const matches = [];
 
             for (const doc of vectorStore.documents || []) {
                 const content = doc.content.toLowerCase();
-                const matchScore = queryLower.split(' ').filter(word =>
+                const matchScore = queryWords.filter(word =>
                     content.includes(word) ||
                     doc.subtopic?.toLowerCase().includes(word) ||
                     doc.chapter_name?.toLowerCase().includes(word)
