@@ -19,6 +19,15 @@ const API_BASE_URL = '';
 const IPE_EXAM_DATE = new Date('2026-03-15');
 const NEET_EXAM_DATE = new Date('2026-05-04');
 
+// Pre-process topic keywords for faster searching
+const LOWERCASE_TOPIC_KEYWORDS = {};
+for (const subject in TOPIC_KEYWORDS) {
+    LOWERCASE_TOPIC_KEYWORDS[subject] = {};
+    for (const chapter in TOPIC_KEYWORDS[subject]) {
+        LOWERCASE_TOPIC_KEYWORDS[subject][chapter] = TOPIC_KEYWORDS[subject][chapter].map(k => k.toLowerCase());
+    }
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     updateCountdowns();
@@ -90,7 +99,7 @@ function searchAllTopics(query) {
             for (const ch of chapters) {
                 // Search in chapter name and keywords
                 const nameMatch = ch.name.toLowerCase().includes(q);
-                const keywordMatch = (TOPIC_KEYWORDS[subject]?.[ch.name] || []).some(k => k.toLowerCase().includes(q));
+                const keywordMatch = (LOWERCASE_TOPIC_KEYWORDS[subject]?.[ch.name] || []).some(k => k.includes(q));
 
                 if (nameMatch || keywordMatch) {
                     results.push({
