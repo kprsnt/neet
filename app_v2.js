@@ -16,8 +16,8 @@ let currentFormulaSubject = 'physics';
 const API_BASE_URL = '';
 
 // Exam dates (update these)
-const IPE_EXAM_DATE = new Date('2026-03-15');
-const NEET_EXAM_DATE = new Date('2026-05-04');
+const IPE_EXAM_DATE = new Date('2027-03-15');
+const NEET_EXAM_DATE = new Date('2027-05-02');
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
